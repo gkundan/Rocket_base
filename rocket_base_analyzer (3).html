@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROCKET BASE Analyzer v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090d;--surface:#0d1219;--s2:#121a22;--s3:#172130;
+  --border:#1c2a38;--b2:#253545;
+  --fire:#ff4500;--fire2:#ff7800;--fire3:#ffc200;
+  --green:#00e676;--red:#f5222d;--yellow:#ffc400;--blue:#29b6f6;--purple:#b388ff;
+  --text:#dde6ef;--muted:#5e7a8e;--dim:#3a5060;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── BG AMBIENCE ── */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 70% 45% at 90% 5%,rgba(255,69,0,.08) 0%,transparent 55%),
+             radial-gradient(ellipse 50% 60% at 5% 85%,rgba(0,140,255,.05) 0%,transparent 55%)}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(255,69,0,.02) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,69,0,.02) 1px,transparent 1px);
+  background-size:64px 64px}
+
+.page{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:0 24px 80px}
+
+/* ── HEADER ── */
+header{padding:44px 0 30px;border-bottom:1px solid var(--border);margin-bottom:36px}
+.hrow{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.rocket{font-size:46px;filter:drop-shadow(0 0 18px var(--fire));animation:bob 2.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-10deg)}50%{transform:translateY(-9px) rotate(-10deg)}}
+h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(46px,6vw,80px);letter-spacing:6px;line-height:1;
+   background:linear-gradient(130deg,#ff4500 0%,#ff7800 45%,#ffc200 100%);
+   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.version{font-family:'Space Mono',monospace;font-size:10px;color:var(--fire2);letter-spacing:2px;margin-left:4px;vertical-align:super}
+.htag{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-left:66px}
+
+/* ── PDF CRITERIA STRIP ── */
+.criteria-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface);margin-bottom:32px}
+.crit{padding:16px 12px;border-right:1px solid var(--border);text-align:center}
+.crit:last-child{border-right:none}
+.crit-icon{font-size:26px;margin-bottom:6px}
+.crit-title{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1px;color:var(--fire2);margin-bottom:3px}
+.crit-desc{font-size:10px;color:var(--muted);line-height:1.4}
+
+/* ── WHY PEOPLE FAIL BANNER ── */
+.fail-banner{background:rgba(245,34,45,.05);border:1px solid rgba(245,34,45,.2);border-radius:12px;padding:18px 22px;margin-bottom:28px}
+.fail-title{font-family:'Space Mono',monospace;font-size:10px;color:var(--red);letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.fail-pills{display:flex;flex-wrap:wrap;gap:8px}
+.fail-pill{font-size:11px;padding:4px 10px;border-radius:5px;background:rgba(245,34,45,.08);border:1px solid rgba(245,34,45,.2);color:#ff6b6b;font-family:'Space Mono',monospace}
+
+/* ── UPLOAD ── */
+.upload-zone{background:var(--surface);border:2px dashed var(--border);border-radius:18px;
+  padding:56px 40px;text-align:center;cursor:pointer;transition:all .3s;
+  position:relative;overflow:hidden;margin-bottom:20px}
+.upload-zone::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at center,rgba(255,69,0,.13) 0%,transparent 70%);
+  opacity:0;transition:opacity .3s}
+.upload-zone:hover,.upload-zone.over{border-color:var(--fire);background:var(--s2)}
+.upload-zone:hover::before,.upload-zone.over::before{opacity:1}
+.uico{font-size:54px;margin-bottom:14px;display:block}
+.utitle{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:3px;margin-bottom:8px}
+.usub{color:var(--muted);font-size:14px;margin-bottom:26px}
+.ubtn{display:inline-flex;align-items:center;gap:8px;
+  background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;border:none;
+  padding:13px 32px;border-radius:9px;font-family:'Space Mono',monospace;
+  font-size:13px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;
+  box-shadow:0 4px 26px rgba(255,69,0,.32)}
+.ubtn:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(255,69,0,.48)}
+#fi{display:none}
+
+/* ── FILE BAR ── */
+.fbar{display:none;align-items:center;justify-content:space-between;
+  background:var(--s2);border:1px solid var(--border);border-radius:12px;
+  padding:14px 20px;margin-bottom:20px}
+.fbar.on{display:flex}
+.fmeta{display:flex;align-items:center;gap:12px}
+.fname{font-family:'Space Mono',monospace;font-size:13px}
+.fcnt{font-size:12px;color:var(--muted);margin-top:3px}
+
+/* ── GO BUTTON ── */
+.go{display:none;width:100%;padding:20px;
+  background:linear-gradient(135deg,var(--fire),var(--fire2));
+  border:none;border-radius:13px;color:#fff;
+  font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:3px;
+  cursor:pointer;transition:all .3s;box-shadow:0 4px 36px rgba(255,69,0,.32);
+  position:relative;overflow:hidden;margin-bottom:40px}
+.go::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);transition:left .6s}
+.go:hover::before{left:100%}
+.go:hover{transform:translateY(-2px);box-shadow:0 10px 44px rgba(255,69,0,.52)}
+.go.on{display:block}
+.go:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+/* ── LOADING ── */
+.ld{display:none;text-align:center;padding:70px 0}
+.ld.on{display:block}
+.lrocket{font-size:54px;display:block;margin-bottom:18px;animation:launch .75s ease-in-out infinite alternate}
+@keyframes launch{from{transform:translateY(0) rotate(-15deg)}to{transform:translateY(-24px) rotate(-15deg)}}
+.lmsg{font-family:'Space Mono',monospace;font-size:13px;color:var(--muted);letter-spacing:2px;margin-bottom:18px}
+.pbar{width:300px;height:5px;background:var(--border);border-radius:99px;margin:0 auto;overflow:hidden}
+.pfill{height:100%;background:linear-gradient(90deg,var(--fire),var(--fire2),var(--fire3));border-radius:99px;width:0%;transition:width .3s ease}
+
+/* ── ERROR ── */
+.err{display:none;background:rgba(245,34,45,.06);border:1px solid rgba(245,34,45,.25);
+  border-radius:12px;padding:16px 22px;color:var(--red);
+  font-family:'Space Mono',monospace;font-size:13px;margin-bottom:20px}
+.err.on{display:block}
+
+/* ── RESULTS ── */
+.results{display:none}
+.results.on{display:block}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:6px;margin-bottom:28px;border-bottom:1px solid var(--border);padding-bottom:0}
+.tab{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:1px;padding:10px 18px;
+  border:none;background:transparent;color:var(--muted);cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .2s;margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--fire2);border-bottom-color:var(--fire2)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── STATS GRID ── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:28px}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:13px;
+  padding:18px 20px;text-align:center;transition:border-color .2s;cursor:default}
+.sc:hover{border-color:var(--fire)}
+.sn{font-family:'Bebas Neue',sans-serif;font-size:46px;letter-spacing:1px;line-height:1;margin-bottom:4px}
+.sl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+
+/* ── POSITION SIZING CALCULATOR ── */
+.calc-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px 28px;margin-bottom:28px}
+.calc-title{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.calc-sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:20px}
+.calc-input-group{display:flex;flex-direction:column;gap:6px}
+.calc-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Space Mono',monospace}
+.calc-input{background:var(--s2);border:1px solid var(--border);border-radius:8px;
+  padding:10px 14px;color:var(--text);font-family:'Space Mono',monospace;font-size:14px;
+  transition:border-color .2s;outline:none;width:100%}
+.calc-input:focus{border-color:var(--fire)}
+.calc-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.calc-out{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center}
+.cout-val{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;margin-bottom:3px}
+.cout-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.calc-out.red .cout-val{color:var(--red)}
+.calc-out.green .cout-val{color:var(--green)}
+.calc-out.yellow .cout-val{color:var(--yellow)}
+.calc-out.blue .cout-val{color:var(--blue)}
+
+/* ── RISK RULES ── */
+.rules{background:rgba(245,34,45,.04);border:1px solid rgba(245,34,45,.15);
+  border-radius:13px;padding:18px 24px;margin-bottom:30px}
+.rules-title{font-family:'Space Mono',monospace;font-size:10px;color:var(--red);
+  letter-spacing:3px;text-transform:uppercase;margin-bottom:14px}
+.rules-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0}
+.rule-item{padding:0 18px;border-right:1px solid rgba(245,34,45,.12)}
+.rule-item:first-child{padding-left:0}
+.rule-item:last-child{border-right:none}
+.rl{font-size:11px;color:var(--muted);margin-bottom:4px}
+.rv{font-family:'Space Mono',monospace;font-size:16px;color:var(--red);font-weight:700}
+
+/* ── FILTER BAR ── */
+.filter-bar{display:flex;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.search-box{flex:1;min-width:200px;background:var(--s2);border:1px solid var(--border);
+  border-radius:9px;padding:10px 14px;color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:14px;outline:none;transition:border-color .2s}
+.search-box:focus{border-color:var(--fire)}
+.search-box::placeholder{color:var(--muted)}
+.filter-btns{display:flex;gap:6px}
+.fbtn{font-size:12px;padding:8px 14px;border-radius:7px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);cursor:pointer;font-family:'Space Mono',monospace;
+  letter-spacing:.5px;transition:all .2s}
+.fbtn:hover,.fbtn.active{border-color:var(--fire);color:var(--fire);background:rgba(255,69,0,.07)}
+.sort-sel{background:var(--s2);border:1px solid var(--border);border-radius:9px;
+  padding:9px 12px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;
+  outline:none;cursor:pointer}
+.sort-sel option{background:var(--surface)}
+.res-count{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted)}
+
+/* ── TIER SECTION ── */
+.tier-sec{margin-bottom:48px}
+.tier-hdr{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.tbadge{font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:2px;padding:4px 13px;border-radius:5px}
+.tbadge.fire  {background:rgba(255,69,0,.14);  color:var(--fire);  border:1px solid rgba(255,69,0,.28)}
+.tbadge.strong{background:rgba(0,230,118,.1);  color:var(--green); border:1px solid rgba(0,230,118,.22)}
+.tbadge.watch {background:rgba(255,196,0,.1);  color:var(--yellow);border:1px solid rgba(255,196,0,.22)}
+.tbadge.skip  {background:rgba(94,122,142,.08);color:var(--muted); border:1px solid rgba(94,122,142,.2)}
+.ttitle{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px}
+.tcnt{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);margin-left:auto}
+
+/* ── STOCK CARDS ── */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:22px;position:relative;overflow:hidden;transition:all .3s;
+  animation:fadeUp .4s ease forwards;opacity:0}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.card:hover{border-color:var(--fire);transform:translateY(-4px);box-shadow:0 16px 44px rgba(255,69,0,.1)}
+.card.t1{border-left:3px solid var(--fire)}
+.card.t2{border-left:3px solid var(--green)}
+.card.t3{border-left:3px solid var(--yellow)}
+.card.t4{border-left:3px solid var(--muted)}
+.card.t1::before{content:'';position:absolute;top:0;right:0;width:100px;height:100px;
+  background:radial-gradient(circle at top right,rgba(255,69,0,.08),transparent 70%)}
+
+/* card top */
+.ctop{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.csym{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px}
+.cname{font-size:12px;color:var(--muted);margin-top:2px;max-width:215px;line-height:1.35}
+.sbox{text-align:center;min-width:56px}
+.snum{font-family:'Bebas Neue',sans-serif;font-size:32px;line-height:1}
+.sverd{font-size:9px;font-family:'Space Mono',monospace;letter-spacing:1px;margin-top:1px}
+.sbox.fire  .snum,.sbox.fire  .sverd{color:var(--fire)}
+.sbox.strong.snum,.sbox.strong.sverd{color:var(--green)}
+.sbox.watch .snum,.sbox.watch .sverd{color:var(--yellow)}
+.sbox.skip  .snum,.sbox.skip  .sverd{color:var(--muted)}
+
+/* metrics row */
+.mrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;
+  background:var(--s2);border-radius:9px;padding:10px 8px;margin-bottom:14px}
+.met{text-align:center}
+.mv{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;margin-bottom:2px;white-space:nowrap}
+.mv.pos{color:var(--green)}.mv.neg{color:var(--red)}.mv.neu{color:var(--blue)}.mv.warn{color:var(--yellow)}
+.mlbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+
+/* checklist — NEW */
+.checklist{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:14px}
+.chk{display:flex;align-items:center;gap:6px;font-size:11px;padding:4px 8px;border-radius:6px}
+.chk.pass{background:rgba(0,230,118,.06);color:#7be8b0;border:1px solid rgba(0,230,118,.15)}
+.chk.fail{background:rgba(245,34,45,.06);color:#ff8a8a;border:1px solid rgba(245,34,45,.15)}
+.chk.warn{background:rgba(255,196,0,.06);color:#ffd966;border:1px solid rgba(255,196,0,.15)}
+.chk.na  {background:rgba(94,122,142,.05);color:var(--dim);border:1px solid rgba(94,122,142,.12)}
+.chk-icon{font-size:10px;flex-shrink:0}
+.chk-text{line-height:1.3;font-family:'Space Mono',monospace;letter-spacing:.2px}
+
+/* trade plan */
+.tplan{display:flex;gap:8px;margin-bottom:14px}
+.tp{flex:1;padding:9px 8px;border-radius:8px;text-align:center}
+.tp.entry{background:rgba(41,182,246,.06);border:1px solid rgba(41,182,246,.15)}
+.tp.sl   {background:rgba(245,34,45,.06); border:1px solid rgba(245,34,45,.15)}
+.tp.tgt  {background:rgba(0,230,118,.06); border:1px solid rgba(0,230,118,.15)}
+.tpv{font-family:'Space Mono',monospace;font-size:13px;font-weight:700}
+.tp.entry .tpv{color:var(--blue)}.tp.sl .tpv{color:var(--red)}.tp.tgt .tpv{color:var(--green)}
+.tpl{font-size:9px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+
+/* analysis */
+.ablock{border-top:1px solid var(--border);padding-top:12px}
+.albl{font-family:'Space Mono',monospace;font-size:9px;color:var(--fire2);
+  letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+.atxt{font-size:12px;color:#90aabb;line-height:1.65}
+
+/* follow-through bar */
+.ft-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.ft-label{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;white-space:nowrap}
+.ft-track{flex:1;height:6px;background:var(--border);border-radius:99px;overflow:hidden}
+.ft-fill{height:100%;border-radius:99px;transition:width .6s ease}
+.ft-fill.good{background:linear-gradient(90deg,var(--green),#00c853)}
+.ft-fill.ok{background:linear-gradient(90deg,var(--yellow),#ff8f00)}
+.ft-fill.bad{background:linear-gradient(90deg,var(--red),#b71c1c)}
+.ft-pct{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);white-space:nowrap}
+
+/* ── POSITION CALC in card ── */
+.mini-calc{background:var(--s2);border:1px solid var(--border);border-radius:9px;
+  padding:12px 14px;margin-bottom:14px}
+.mc-title{font-size:10px;color:var(--fire2);font-family:'Space Mono',monospace;
+  letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.mc-row{display:flex;align-items:center;gap:10px}
+.mc-input{flex:1;background:var(--s3);border:1px solid var(--border);border-radius:6px;
+  padding:6px 10px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;
+  outline:none;width:100%}
+.mc-input:focus{border-color:var(--fire)}
+.mc-results{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.mc-res{font-size:11px;font-family:'Space Mono',monospace;padding:3px 8px;border-radius:5px}
+.mc-res.shares{background:rgba(41,182,246,.08);color:var(--blue);border:1px solid rgba(41,182,246,.15)}
+.mc-res.invest{background:rgba(255,196,0,.08);color:var(--yellow);border:1px solid rgba(255,196,0,.15)}
+.mc-res.risk  {background:rgba(245,34,45,.08);color:var(--red);   border:1px solid rgba(245,34,45,.15)}
+.mc-res.reward{background:rgba(0,230,118,.08);color:var(--green); border:1px solid rgba(0,230,118,.15)}
+.mc-placeholder{font-size:11px;color:var(--dim);font-family:'Space Mono',monospace;margin-top:6px}
+
+/* ── MISC ── */
+.rbtn{display:inline-flex;align-items:center;gap:6px;background:transparent;
+  border:1px solid var(--border);color:var(--muted);padding:7px 15px;border-radius:8px;
+  font-family:'Space Mono',monospace;font-size:12px;cursor:pointer;transition:all .2s}
+.rbtn:hover{border-color:var(--fire);color:var(--fire)}
+.empty-state{text-align:center;padding:48px 0;color:var(--muted);font-family:'Space Mono',monospace;font-size:13px}
+
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--fire)}
+
+footer{border-top:1px solid var(--border);padding:22px 0;margin-top:60px;text-align:center;
+  font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px}
+
+@media(max-width:700px){
+  .cards{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .criteria-strip{grid-template-columns:repeat(2,1fr)}
+  .checklist{grid-template-columns:1fr}
+  .filter-bar{flex-direction:column;align-items:stretch}
+  .rules-grid{grid-template-columns:repeat(2,1fr);gap:14px}
+  .rule-item{padding:0;border-right:none}
+  .calc-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- HEADER -->
+<header>
+  <div class="hrow">
+    <span class="rocket">🚀</span>
+    <h1>ROCKET BASE<span class="version">v3</span></h1>
+  </div>
+  <p class="htag">SwingAlgo Analyzer · StockExploder Method · 100% Offline</p>
+</header>
+
+<!-- PDF CRITERIA STRIP -->
+<div class="criteria-strip">
+  <div class="crit"><div class="crit-icon">💥</div><div class="crit-title">Explosive Move</div><div class="crit-desc">80%+ in &lt;56 days before base</div></div>
+  <div class="crit"><div class="crit-icon">🧱</div><div class="crit-title">Tight Base</div><div class="crit-desc">&lt;20% correction over 20 days sideways</div></div>
+  <div class="crit"><div class="crit-icon">📉</div><div class="crit-title">Dead Volume</div><div class="crit-desc">Settled low vol during base formation</div></div>
+  <div class="crit"><div class="crit-icon">📈</div><div class="crit-title">9-20-50 MA ↑</div><div class="crit-desc">All MAs in uptrend, price above all</div></div>
+  <div class="crit"><div class="crit-icon">🏦</div><div class="crit-title">Fundamentals</div><div class="crit-desc">Earnings+, Sales+, FII buying, good investors</div></div>
+</div>
+
+<!-- WHY PEOPLE FAIL -->
+<div class="fail-banner">
+  <div class="fail-title">⚠ WHY TRADERS FAIL IN ROCKET BASE — AVOID THESE MISTAKES</div>
+  <div class="fail-pills">
+    <span class="fail-pill">Poor Stock Selection (Penny/Tips/Rumors)</span>
+    <span class="fail-pill">Not Cutting Losses</span>
+    <span class="fail-pill">Adding Qty to Losing Position (Wrong Average)</span>
+    <span class="fail-pill">Not Booking Profits</span>
+    <span class="fail-pill">Failing Risk:Reward 1:2</span>
+    <span class="fail-pill">Not Committing to Strategy</span>
+    <span class="fail-pill">Lack of Discipline</span>
+  </div>
+</div>
+
+<!-- UPLOAD -->
+<div class="upload-zone" id="dz" onclick="document.getElementById('fi').click()">
+  <span class="uico">📊</span>
+  <div class="utitle">DROP YOUR STOCKEXPLODER CSV</div>
+  <p class="usub">Upload watchlist CSV — analyzed instantly, no internet required</p>
+  <button class="ubtn" onclick="event.stopPropagation();document.getElementById('fi').click()">⬆ CHOOSE FILE</button>
+  <input type="file" id="fi" accept=".csv">
+</div>
+
+<div class="fbar" id="fb">
+  <div class="fmeta">
+    <span style="font-size:22px">📄</span>
+    <div><div class="fname" id="fn">—</div><div class="fcnt" id="fc">—</div></div>
+  </div>
+  <button class="rbtn" onclick="doReset()">✕ CLEAR</button>
+</div>
+<div class="err" id="eb"></div>
+<button class="go" id="gb" onclick="run()">🚀 LAUNCH ROCKET BASE ANALYSIS</button>
+
+<!-- LOADING -->
+<div class="ld" id="ld">
+  <span class="lrocket">🚀</span>
+  <div class="lmsg" id="lm">SCANNING ROCKET BASE SETUPS...</div>
+  <div class="pbar"><div class="pfill" id="pf"></div></div>
+</div>
+
+<!-- RESULTS -->
+<div class="results" id="res">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('analysis',this)">📊 STOCK ANALYSIS</button>
+    <button class="tab" onclick="switchTab('calculator',this)">🧮 POSITION CALCULATOR</button>
+    <button class="tab" onclick="switchTab('guide',this)">📖 PDF CRITERIA GUIDE</button>
+  </div>
+
+  <!-- TAB: ANALYSIS -->
+  <div class="tab-panel active" id="tab-analysis">
+    <div class="stats" id="sg"></div>
+
+    <!-- FILTER BAR -->
+    <div class="filter-bar">
+      <input class="search-box" id="searchBox" placeholder="🔍  Search symbol or company name..." oninput="filterCards()">
+      <div class="filter-btns">
+        <button class="fbtn active" data-tier="all"   onclick="setTierFilter('all',this)">ALL</button>
+        <button class="fbtn" data-tier="1" onclick="setTierFilter('1',this)">🔥 FIRE</button>
+        <button class="fbtn" data-tier="2" onclick="setTierFilter('2',this)">✅ STRONG</button>
+        <button class="fbtn" data-tier="3" onclick="setTierFilter('3',this)">👀 WATCH</button>
+        <button class="fbtn" data-tier="4" onclick="setTierFilter('4',this)">⏭ SKIP</button>
+      </div>
+      <select class="sort-sel" id="sortSel" onchange="filterCards()">
+        <option value="score">Sort: Score ↓</option>
+        <option value="change_desc">Sort: % Change ↓</option>
+        <option value="change_asc">Sort: % Change ↑</option>
+        <option value="volume">Sort: Volume ↓</option>
+        <option value="price_asc">Sort: Price ↑</option>
+        <option value="price_desc">Sort: Price ↓</option>
+      </select>
+      <span class="res-count" id="resCount"></span>
+    </div>
+
+    <div id="cardContainer"></div>
+  </div>
+
+  <!-- TAB: CALCULATOR -->
+  <div class="tab-panel" id="tab-calculator">
+    <div class="calc-section">
+      <div class="calc-title">🧮 POSITION SIZING CALCULATOR <span style="font-size:13px;color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:400">— Based on PDF Risk Rules (Max 2% per trade)</span></div>
+      <div class="calc-sub">Enter your total capital and stock details to calculate the exact position size with proper risk management.</div>
+      <div class="calc-grid">
+        <div class="calc-input-group">
+          <label class="calc-label">Total Capital (₹)</label>
+          <input class="calc-input" id="cc_capital" type="number" placeholder="e.g. 500000" oninput="calcPosition()">
+        </div>
+        <div class="calc-input-group">
+          <label class="calc-label">Entry Price (₹)</label>
+          <input class="calc-input" id="cc_entry" type="number" placeholder="e.g. 250" oninput="calcPosition()">
+        </div>
+        <div class="calc-input-group">
+          <label class="calc-label">Stop Loss % (8–10%)</label>
+          <input class="calc-input" id="cc_sl" type="number" placeholder="8" value="8" oninput="calcPosition()">
+        </div>
+        <div class="calc-input-group">
+          <label class="calc-label">Risk % of Capital (max 2%)</label>
+          <input class="calc-input" id="cc_risk" type="number" placeholder="2" value="2" oninput="calcPosition()">
+        </div>
+      </div>
+      <div class="calc-results" id="cc_results">
+        <div class="calc-out blue"><div class="cout-val" id="cc_shares">—</div><div class="cout-lbl">Shares to Buy</div></div>
+        <div class="calc-out yellow"><div class="cout-val" id="cc_invest">—</div><div class="cout-lbl">Total Investment</div></div>
+        <div class="calc-out red"><div class="cout-val" id="cc_riskamt">—</div><div class="cout-lbl">Risk Amount (₹)</div></div>
+        <div class="calc-out green"><div class="cout-val" id="cc_target">—</div><div class="cout-lbl">Target Price (1:2)</div></div>
+        <div class="calc-out green"><div class="cout-val" id="cc_profit">—</div><div class="cout-lbl">Profit at Target</div></div>
+        <div class="calc-out red"><div class="cout-val" id="cc_slprice">—</div><div class="cout-lbl">Stop Loss Price</div></div>
+      </div>
+      <div id="cc_warning" style="margin-top:14px;font-size:12px;color:var(--red);font-family:'Space Mono',monospace;display:none"></div>
+    </div>
+
+    <!-- Rules reminder -->
+    <div class="rules">
+      <div class="rules-title">⚠ POSITION SIZING RULES FROM PDF</div>
+      <div class="rules-grid">
+        <div class="rule-item"><div class="rl">Max Risk / Trade</div><div class="rv">2% Capital</div></div>
+        <div class="rule-item"><div class="rl">Max Stop Loss</div><div class="rv">8 – 10%</div></div>
+        <div class="rule-item"><div class="rl">Min Risk:Reward</div><div class="rv">1 : 2</div></div>
+        <div class="rule-item"><div class="rl">Core Positions</div><div class="rv">4 – 5 Max</div></div>
+        <div class="rule-item"><div class="rl">Max Per Trade</div><div class="rv">50% Capital</div></div>
+        <div class="rule-item"><div class="rl">Stop Hit?</div><div class="rv">SELL. NO DEBATE.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: GUIDE -->
+  <div class="tab-panel" id="tab-guide">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px">
+      <div class="calc-section">
+        <div class="calc-title" style="font-size:18px">💥 What is Rocket Base?</div>
+        <div style="font-size:13px;color:#90aabb;line-height:1.8;margin-top:12px">
+          <b style="color:var(--text)">Step 1:</b> Stock shoots up <b style="color:var(--fire2)">80%+ in less than 56 days</b> with massive volume — this is the "Rocket" phase.<br><br>
+          <b style="color:var(--text)">Step 2:</b> After the big move, stock <b style="color:var(--fire2)">moves sideways in a tight range</b>, correcting not more than <b style="color:var(--fire2)">20% over 20 days</b> — this is the "Base".<br><br>
+          <b style="color:var(--text)">Step 3:</b> Volume <b style="color:var(--fire2)">settles/dries up</b> (dead volume) during the base phase — institutions are done selling.<br><br>
+          <b style="color:var(--text)">Step 4:</b> A <b style="color:var(--fire2)">breakout on BIG VOLUME</b> from the base confirms the next move up.<br><br>
+          Some bases form in just 10–15 days. Be patient but alert.
+        </div>
+      </div>
+      <div class="calc-section">
+        <div class="calc-title" style="font-size:18px">📈 Things to Look At</div>
+        <div style="font-size:13px;color:#90aabb;line-height:1.8;margin-top:12px">
+          <b style="color:var(--green)">✓</b> 9-20-50 Moving Averages all in <b style="color:var(--text)">uptrend</b><br>
+          <b style="color:var(--green)">✓</b> Settled / Dead <b style="color:var(--text)">volumes</b> during consolidation<br>
+          <b style="color:var(--green)">✓</b> Easy / clean <b style="color:var(--text)">price action</b> (not choppy)<br>
+          <b style="color:var(--green)">✓</b> <b style="color:var(--text)">Big volumes</b> on breakout candles<br>
+          <b style="color:var(--green)">✓</b> <b style="color:var(--text)">Good fundamentals</b> (earnings, FII buying)
+        </div>
+      </div>
+      <div class="calc-section">
+        <div class="calc-title" style="font-size:18px">🎾 After Entering the Trade</div>
+        <div style="font-size:13px;color:#90aabb;line-height:1.8;margin-top:12px">
+          Expect and look for <b style="color:var(--text)">follow-through buying</b>:<br><br>
+          <b style="color:var(--green)">✓</b> <b style="color:var(--text)">3+ up days</b> for every down day<br>
+          <b style="color:var(--green)">✓</b> <b style="color:var(--text)">More good closes</b> than bad closes<br>
+          <b style="color:var(--green)">✓</b> <b style="color:var(--text)">Tennis Ball Action</b> — bounces up quickly off MA<br>
+          <b style="color:var(--green)">✓</b> <b style="color:var(--text)">High volumes on green candles</b>, low on red<br><br>
+          <span style="color:var(--red)">If these stop happening → tighten stop or exit.</span>
+        </div>
+      </div>
+      <div class="calc-section">
+        <div class="calc-title" style="font-size:18px">🏦 Fundamentals to Focus On</div>
+        <div style="font-size:13px;color:#90aabb;line-height:1.8;margin-top:12px">
+          <b style="color:var(--green)">✓</b> <b style="color:var(--text)">Earnings growth</b> — consistent profits growing YoY<br>
+          <b style="color:var(--green)">✓</b> <b style="color:var(--text)">Sales increase</b> — revenue growth in last quarters<br>
+          <b style="color:var(--green)">✓</b> <b style="color:var(--text)">FII increasing investments</b> — foreign institutional buying<br>
+          <b style="color:var(--green)">✓</b> <b style="color:var(--text)">Good investors in company</b> — reputed HNIs / fund houses<br><br>
+          <span style="color:var(--muted)">Always verify fundamentals on Screener.in or BSE/NSE filings before entering a trade.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /results -->
+
+</div><!-- /page -->
+<footer>ROCKET BASE ANALYZER v3 · SWINGALGO METHOD BY STOCKEXPLODER · 100% LOCAL — NO DATA LEAVES YOUR DEVICE · NOT FINANCIAL ADVICE</footer>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA & STATE
+// ═══════════════════════════════════════════
+let allStocks = [];
+let analyzed  = [];
+let tierFilter = 'all';
+
+// ═══════════════════════════════════════════
+// DRAG & DROP / FILE LOAD
+// ═══════════════════════════════════════════
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); if(e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+document.getElementById('fi').addEventListener('change', e => { if(e.target.files[0]) load(e.target.files[0]); });
+
+function load(file) {
+  if (!file.name.toLowerCase().endsWith('.csv')) { showErr('Please upload a .csv file'); return; }
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      allStocks = parseCSV(e.target.result);
+      if (!allStocks.length) { showErr('No valid stock rows found. Check CSV format.'); return; }
+      document.getElementById('fn').textContent = file.name;
+      document.getElementById('fc').textContent = allStocks.length + ' stocks loaded';
+      document.getElementById('fb').classList.add('on');
+      document.getElementById('gb').classList.add('on');
+      clearErr();
+    } catch(ex) { showErr('CSV parse error: ' + ex.message); }
+  };
+  r.readAsText(file);
+}
+
+// ═══════════════════════════════════════════
+// CSV PARSER
+// ═══════════════════════════════════════════
+function parseCSV(text) {
+  const lines = text.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+  const hdrs  = splitLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/_+/g,'_'));
+  const out   = [];
+  for (let i = 1; i < lines.length; i++) {
+    const v = splitLine(lines[i]);
+    if (v.length < 4) continue;
+    const row = {};
+    hdrs.forEach((h,j) => row[h] = (v[j]||'').trim());
+
+    const name   = row['stock_name'] || row['name']   || v[1] || '';
+    const symbol = row['symbol']     || v[2]           || '';
+    const close  = pn(row['close']   || v[3]           || '0');
+    const chgRaw = row['_change'] || row['change'] || row['pct_change'] || row['__change'] || v[4] || '0';
+    const change = parseFloat(chgRaw.replace('%','').replace(',','')) || 0;
+    const volume = pn(row['volume']  || v[5]           || '0');
+
+    if (name && symbol && close > 0) {
+      out.push({
+        name:   name.replace(/"/g,''),
+        symbol: symbol.replace(/"/g,''),
+        close, change, volume,
+        chgRaw: chgRaw.replace(/"/g,'')
+      });
+    }
+  }
+  return out;
+}
+
+function splitLine(line) {
+  const r=[]; let q=false, c='';
+  for (const ch of line) {
+    if (ch==='"'){q=!q;continue}
+    if (ch===','&&!q){r.push(c.trim());c='';continue}
+    c+=ch;
+  }
+  r.push(c.trim()); return r;
+}
+function pn(s) { return parseFloat(String(s).replace(/,/g,'').replace(/[^0-9.]/g,''))||0; }
+
+// ═══════════════════════════════════════════
+// SCORING ENGINE — FULL PDF CRITERIA
+// ═══════════════════════════════════════════
+/*
+  SCORING DIMENSIONS (total 100):
+  1. Price Level Quality        — 0–15 pts  (avoids penny/junk)
+  2. Momentum Signal            — 0–22 pts  (% change proxy for post-explosion state)
+  3. Volume Pattern             — 0–25 pts  (breakout vol vs dead vol in base — both good, opposite ways)
+  4. Base Tightness (MA proxy)  — 0–20 pts  (tight = good base = MA alignment inferred)
+  5. Tennis Ball / Follow-thru  — 0–10 pts  (high +% with vol confirms strong momentum)
+  6. Fundamental Proxy          — 0–8 pts   (sector, price range vs rumor/penny flags)
+*/
+function score(s) {
+  let pts = 0;
+  const pass = [], warn = [], fail = [];
+  const { close, change, volume, name } = s;
+  const volM = volume / 1e6;
+  const abs  = Math.abs(change);
+
+  // ─── 1. PRICE LEVEL QUALITY (0–15) ──────────────
+  if (close < 20) {
+    fail.push({ k:'price', t:'PENNY (<₹20) — AVOID' });
+    pts -= 25; // heavy penalty
+  } else if (close < 50) {
+    fail.push({ k:'price', t:'Near-penny risk (<₹50)' });
+    pts += 2;
+  } else if (close < 80) {
+    warn.push({ k:'price', t:'Low price range (₹50–80)' });
+    pts += 7;
+  } else if (close <= 500) {
+    pass.push({ k:'price', t:`Good price range ₹${close}` });
+    pts += 15;
+  } else {
+    pass.push({ k:'price', t:'Premium price — verify liquidity' });
+    pts += 11;
+  }
+
+  // ─── 2. MOMENTUM SIGNAL (0–22) ──────────────────
+  // Rocket Base context: we're looking at post-base breakout OR base-forming stocks
+  // Strong positive % = breakout candidate; tight 0-2% = base building; heavy negative = breakdown
+  if (change >= 12) {
+    pass.push({ k:'momentum', t:'Explosive breakout (+12%+)' });
+    pts += 22;
+  } else if (change >= 8) {
+    pass.push({ k:'momentum', t:'Strong breakout momentum' });
+    pts += 18;
+  } else if (change >= 5) {
+    pass.push({ k:'momentum', t:'Solid upside momentum' });
+    pts += 14;
+  } else if (change >= 2) {
+    pass.push({ k:'momentum', t:'Moderate bullish drift' });
+    pts += 10;
+  } else if (change >= 0) {
+    warn.push({ k:'momentum', t:'Flat / base-building phase' });
+    pts += 7;
+  } else if (change >= -2) {
+    warn.push({ k:'momentum', t:'Minor pullback (tight base)' });
+    pts += 4;
+  } else if (change >= -5) {
+    warn.push({ k:'momentum', t:'Moderate correction — wait' });
+    pts += 0;
+  } else if (change >= -10) {
+    fail.push({ k:'momentum', t:'Heavy selling — no base yet' });
+    pts -= 8;
+  } else {
+    fail.push({ k:'momentum', t:'BREAKDOWN — Do NOT enter' });
+    pts -= 18;
+  }
+
+  // ─── 3. VOLUME PATTERN (0–25) ───────────────────
+  // PDF: BIG volume on breakout candles, DEAD volume during base
+  // Two valid Rocket Base volume states:
+  //   A) High vol + high change   → breakout confirmation
+  //   B) Low vol + flat/slight +  → dead vol base forming (also GREAT signal)
+  // Bad: High vol + down move     → distribution/selling
+  if (change >= 5 && volM >= 2) {
+    pass.push({ k:'volume', t:'MASSIVE VOL breakout — institutional 🔥' });
+    pts += 25;
+  } else if (change >= 5 && volM >= 0.5) {
+    pass.push({ k:'volume', t:'Strong volume confirms breakout' });
+    pts += 21;
+  } else if (change >= 5 && volM >= 0.1) {
+    pass.push({ k:'volume', t:'Decent vol on breakout' });
+    pts += 15;
+  } else if (change >= 2 && volM >= 0.3) {
+    pass.push({ k:'volume', t:'Volume supporting move' });
+    pts += 16;
+  } else if (change >= -1 && volM < 0.08) {
+    // KEY: dead volume during sideways = PERFECT base signal
+    pass.push({ k:'volume', t:'DEAD VOL — Perfect base settling ✓' });
+    pts += 22;
+  } else if (change >= -1 && volM < 0.3) {
+    pass.push({ k:'volume', t:'Low vol sideways — base forming' });
+    pts += 17;
+  } else if (change < -2 && volM >= 1) {
+    fail.push({ k:'volume', t:'HIGH VOL selling — distribution ⚠' });
+    pts -= 14;
+  } else if (change < -2 && volM >= 0.3) {
+    fail.push({ k:'volume', t:'Selling on elevated volume' });
+    pts -= 6;
+  } else if (change < 0 && volM < 0.1) {
+    // Low vol red day = healthy base action
+    pass.push({ k:'volume', t:'Low vol red — healthy base' });
+    pts += 14;
+  } else {
+    warn.push({ k:'volume', t:'Volume pattern — inconclusive' });
+    pts += 5;
+  }
+
+  // ─── 4. BASE TIGHTNESS / MA PROXY (0–20) ────────
+  // Tight price action = 9-20-50 MA alignment likely intact
+  // Choppy wide swings = broken structure
+  if (abs <= 0.5) {
+    pass.push({ k:'base', t:'Ultra-tight range — ideal base ✓' });
+    pts += 20;
+  } else if (abs <= 1.5) {
+    pass.push({ k:'base', t:'Tight tennis-ball range ✓' });
+    pts += 17;
+  } else if (abs <= 3) {
+    pass.push({ k:'base', t:'Controlled price action' });
+    pts += 13;
+  } else if (abs <= 6) {
+    warn.push({ k:'base', t:'Moderate swing — watch MA' });
+    pts += 7;
+  } else if (abs <= 10) {
+    warn.push({ k:'base', t:'Wide swing — base may be broken' });
+    pts += 2;
+  } else {
+    fail.push({ k:'base', t:'Erratic move — no proper base' });
+    pts -= 6;
+  }
+
+  // ─── 5. TENNIS BALL / FOLLOW-THROUGH (0–10) ─────
+  // PDF: "Follow-through buying — 3+ up days than down, high vol on green, low on red"
+  // Proxy: positive change on decent vol signals follow-through is intact
+  if (change > 5 && volM > 0.5) {
+    pass.push({ k:'followthru', t:'Follow-through buying confirmed' });
+    pts += 10;
+  } else if (change > 2 && volM > 0.2) {
+    pass.push({ k:'followthru', t:'Good follow-through signals' });
+    pts += 7;
+  } else if (change >= 0 && volM < 0.15) {
+    pass.push({ k:'followthru', t:'Quiet close — base action normal' });
+    pts += 5;
+  } else if (change < 0 && volM < 0.1) {
+    pass.push({ k:'followthru', t:'Low vol red — tennis ball dip' });
+    pts += 6;
+  } else if (change < -3 && volM > 0.5) {
+    fail.push({ k:'followthru', t:'Follow-through broken — selling' });
+    pts -= 5;
+  } else {
+    warn.push({ k:'followthru', t:'Follow-through — inconclusive' });
+    pts += 2;
+  }
+
+  // ─── 6. FUNDAMENTAL PROXY (0–8) ─────────────────
+  // PDF: Earnings+, Sales+, FII buying, good investors in company
+  // Proxy heuristics: sector strength, price not in junk territory
+  const nl = name.toLowerCase();
+  const junkWords = ['penny','tips','rumor','hype','media','micro','nano','sme'];
+  if (junkWords.some(w => nl.includes(w))) {
+    fail.push({ k:'fund', t:'Speculative/junk — avoid' });
+    pts -= 12;
+  } else if (/power|energy|solar|elect|infra|defence|metal|steel|rail/.test(nl)) {
+    pass.push({ k:'fund', t:'High-growth sector (Infra/Energy)' });
+    pts += 8;
+  } else if (/pharma|health|med|bio|chem|lab|drug/.test(nl)) {
+    pass.push({ k:'fund', t:'Pharma/Healthcare sector' });
+    pts += 6;
+  } else if (/tech|digit|soft|it\b|data|sys|comp/.test(nl)) {
+    pass.push({ k:'fund', t:'Technology sector' });
+    pts += 7;
+  } else if (/financ|bank|capital|invest|wealth|nbfc/.test(nl)) {
+    pass.push({ k:'fund', t:'Finance sector' });
+    pts += 5;
+  } else if (/manuf|auto|engine|machin|gear/.test(nl)) {
+    pass.push({ k:'fund', t:'Manufacturing sector' });
+    pts += 6;
+  } else {
+    warn.push({ k:'fund', t:'Verify fundamentals manually' });
+    pts += 3;
+  }
+
+  // ─── CLAMP & TIER ────────────────────────────────
+  pts = Math.max(0, Math.min(100, Math.round(pts)));
+  const tier    = pts >= 72 ? 1 : pts >= 50 ? 2 : pts >= 32 ? 3 : 4;
+  const verdict = ['','FIRE','STRONG','WATCH','SKIP'][tier];
+
+  // Stop loss & target (PDF: 8-10% SL, 1:2 R:R)
+  const slPct  = close < 80 ? 10 : 8;
+  const tgtPct = slPct * 2;
+  const slPrice  = +(close * (1 - slPct/100)).toFixed(2);
+  const tgtPrice = +(close * (1 + tgtPct/100)).toFixed(2);
+
+  // Follow-through strength (0–100 visual)
+  const ftScore = Math.min(100, Math.max(0,
+    (change >= 0 ? change * 5 : 0) + (change >= 0 && volM > 0.2 ? 20 : 0) - (change < 0 && volM > 0.5 ? 30 : 0)
+  ));
+
+  // All checklist items (pass/warn/fail/na for each criterion)
+  const checklist = buildChecklist(s, { pass, warn, fail });
+
+  return {
+    ...s, pts, tier, verdict,
+    pass, warn, fail,
+    checklist,
+    slPct, tgtPct, slPrice, tgtPrice,
+    ftScore,
+    analysis: buildAnalysis(s, tier, slPct, tgtPct, slPrice, tgtPrice)
+  };
+}
+
+function buildChecklist(s, { pass, warn, fail }) {
+  const byKey = {};
+  pass.forEach(p => byKey[p.k] = { state:'pass', t:p.t });
+  warn.forEach(w => byKey[w.k] = { state:'warn', t:w.t });
+  fail.forEach(f => byKey[f.k] = { state:'fail', t:f.t });
+
+  // Force all 6 keys to appear
+  const keys = ['price','momentum','volume','base','followthru','fund'];
+  const labels = ['Price Level','Momentum','Volume Signal','Base/MA','Follow-through','Fundamentals'];
+  return keys.map((k, i) => ({
+    key: k,
+    label: labels[i],
+    state: byKey[k]?.state || 'na',
+    text:  byKey[k]?.t     || 'Insufficient data'
+  }));
+}
+
+function buildAnalysis(s, tier, slPct, tgtPct, slPrice, tgtPrice) {
+  const { name, close, change, volume } = s;
+  const vc = volume > 2e6 ? 'very high' : volume > 5e5 ? 'elevated' : volume > 1e5 ? 'moderate' : 'low';
+  const td = change >= 8  ? 'showing explosive breakout momentum' :
+             change >= 3  ? 'trending upward with good momentum'  :
+             change >= 0  ? 'consolidating quietly in base mode'  :
+                            'pulling back from recent highs';
+
+  if (tier === 1) return `${name} is ${td} at ₹${close} with ${vc} volume — strong Rocket Base candidate. All key signals align: price level, momentum, and volume pattern support a potential breakout entry. Set SL at ₹${slPrice} (${slPct}%), target ₹${tgtPrice} (+${tgtPct}%) for clean 1:2 R:R. Verify 9-20-50 MA alignment and FII activity on Screener.in before trading.`;
+  if (tier === 2) return `${name} at ₹${close} is ${td} with ${vc} volume. Solid Rocket Base signals present but needs one more confirmation — watch for volume to dry up further or a clean breakout candle on expanded volume. Strong watchlist candidate.`;
+  if (tier === 3) return `${name} at ₹${close} is ${td}. Some Rocket Base characteristics visible but the setup needs more development. Add to watchlist — wait for base to tighten (10–20 more days) and volume to fully settle before considering an entry.`;
+  return change < -5
+    ? `${name} at ₹${close} is in active selling — this is a breakdown, not a base. The Rocket Base setup is invalid. Completely avoid. Wait for price to stabilize for several weeks before reconsidering.`
+    : `${name} at ₹${close} does not meet minimum Rocket Base criteria. Missing key signals in price level, volume pattern, or momentum quality. Wait for a proper setup to develop.`;
+}
+
+// ═══════════════════════════════════════════
+// RUN ANALYSIS
+// ═══════════════════════════════════════════
+function run() {
+  if (!allStocks.length) return;
+  document.getElementById('gb').disabled = true;
+  document.getElementById('res').classList.remove('on');
+  document.getElementById('ld').classList.add('on');
+  setP(0);
+
+  const msgs = [
+    'SCANNING ROCKET BASE SETUPS...',
+    'CHECKING VOLUME PATTERNS...',
+    'EVALUATING BASE TIGHTNESS...',
+    'SCORING MOMENTUM SIGNALS...',
+    'CHECKING FOLLOW-THROUGH...',
+    'BUILDING TRADE PLANS...'
+  ];
+  let mi = 0;
+  const mI = setInterval(() => { mi=(mi+1)%msgs.length; document.getElementById('lm').textContent=msgs[mi]; }, 550);
+  let p = 0;
+  const pI = setInterval(() => { p+=3; setP(Math.min(p,95)); if(p>=95) clearInterval(pI); }, 22);
+
+  setTimeout(() => {
+    clearInterval(mI); clearInterval(pI); setP(100);
+    analyzed = allStocks.map(s => score(s)).sort((a,b) => b.pts - a.pts);
+    setTimeout(() => {
+      document.getElementById('ld').classList.remove('on');
+      renderResults();
+    }, 300);
+  }, 1800);
+}
+function setP(v) { document.getElementById('pf').style.width = v + '%'; }
+
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+function renderResults() {
+  const t1 = analyzed.filter(s=>s.tier===1);
+  const t2 = analyzed.filter(s=>s.tier===2);
+  const t3 = analyzed.filter(s=>s.tier===3);
+  const t4 = analyzed.filter(s=>s.tier===4);
+
+  document.getElementById('sg').innerHTML = `
+    <div class="sc"><div class="sn" style="color:var(--fire)">${t1.length}</div><div class="sl">🔥 Fire Candidates</div></div>
+    <div class="sc"><div class="sn" style="color:var(--green)">${t2.length}</div><div class="sl">✅ Strong Setups</div></div>
+    <div class="sc"><div class="sn" style="color:var(--yellow)">${t3.length}</div><div class="sl">👀 Watchlist</div></div>
+    <div class="sc"><div class="sn" style="color:var(--muted)">${t4.length}</div><div class="sl">⏭ Skip</div></div>
+    <div class="sc"><div class="sn" style="color:var(--blue)">${analyzed.length}</div><div class="sl">Total Analyzed</div></div>`;
+
+  document.getElementById('res').classList.add('on');
+  filterCards();
+  requestAnimationFrame(() => document.getElementById('res').scrollIntoView({behavior:'smooth',block:'start'}));
+}
+
+// ── FILTER / SEARCH / SORT ───────────────
+function setTierFilter(tier, btn) {
+  tierFilter = tier;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  filterCards();
+}
+
+function filterCards() {
+  const query = (document.getElementById('searchBox')?.value || '').toLowerCase();
+  const sort  = document.getElementById('sortSel')?.value || 'score';
+
+  let filtered = analyzed.filter(s => {
+    const matchTier   = tierFilter === 'all' || s.tier === parseInt(tierFilter);
+    const matchSearch = !query || s.symbol.toLowerCase().includes(query) || s.name.toLowerCase().includes(query);
+    return matchTier && matchSearch;
+  });
+
+  // Sort
+  if (sort === 'score')        filtered.sort((a,b) => b.pts - a.pts);
+  else if (sort==='change_desc')filtered.sort((a,b) => b.change - a.change);
+  else if (sort==='change_asc') filtered.sort((a,b) => a.change - b.change);
+  else if (sort==='volume')     filtered.sort((a,b) => b.volume - a.volume);
+  else if (sort==='price_asc')  filtered.sort((a,b) => a.close - b.close);
+  else if (sort==='price_desc') filtered.sort((a,b) => b.close - a.close);
+
+  document.getElementById('resCount').textContent = `${filtered.length} stocks shown`;
+  renderCards(filtered);
+}
+
+function renderCards(stocks) {
+  if (!stocks.length) {
+    document.getElementById('cardContainer').innerHTML = '<div class="empty-state">No stocks match this filter.</div>';
+    return;
+  }
+
+  // Group by tier for section headers
+  const groups = {};
+  stocks.forEach(s => {
+    if (!groups[s.tier]) groups[s.tier] = [];
+    groups[s.tier].push(s);
+  });
+
+  const tierDefs = {
+    1: { badge:'fire',   bt:'🔥 TIER 1', tt:'FIRE — Top Rocket Base Candidates' },
+    2: { badge:'strong', bt:'✅ TIER 2', tt:'STRONG — High Confidence Setups' },
+    3: { badge:'watch',  bt:'👀 TIER 3', tt:'WATCHLIST — Needs Confirmation' },
+    4: { badge:'skip',   bt:'⏭ TIER 4', tt:'SKIP — Avoid or Wait' }
+  };
+
+  let html = '';
+  let delay = 0;
+  [1,2,3,4].forEach(tier => {
+    const g = groups[tier];
+    if (!g) return;
+    const d = tierDefs[tier];
+    html += `<div class="tier-sec">
+      <div class="tier-hdr">
+        <span class="tbadge ${d.badge}">${d.bt}</span>
+        <span class="ttitle">${d.tt}</span>
+        <span class="tcnt">${g.length} stocks</span>
+      </div>
+      <div class="cards">${g.map((s,i) => cardHTML(s, delay+i*35)).join('')}</div>
+    </div>`;
+    delay += g.length*35 + 60;
+  });
+
+  document.getElementById('cardContainer').innerHTML = html;
+}
+
+function fmtVol(v) {
+  if (v >= 1e7)  return (v/1e7).toFixed(1)+'Cr';
+  if (v >= 1e5)  return (v/1e5).toFixed(1)+'L';
+  if (v >= 1000) return (v/1000).toFixed(0)+'K';
+  return v.toString();
+}
+
+function cardHTML(s, delay) {
+  const cls = s.tier===1?'fire':s.tier===2?'strong':s.tier===3?'watch':'skip';
+
+  // Checklist HTML — shows all 6 criteria
+  const chkHtml = s.checklist.map(c => {
+    const icon = c.state==='pass'?'✓':c.state==='fail'?'✗':c.state==='warn'?'⚠':'–';
+    return `<div class="chk ${c.state}"><span class="chk-icon">${icon}</span><span class="chk-text">${c.label}: ${c.text}</span></div>`;
+  }).join('');
+
+  // Follow-through bar
+  const ftClass = s.ftScore > 60 ? 'good' : s.ftScore > 30 ? 'ok' : 'bad';
+  const ftLabel = s.ftScore > 60 ? 'Strong follow-through' : s.ftScore > 30 ? 'Moderate' : 'Weak / unclear';
+
+  const uid = `mc_${s.symbol.replace(/[^a-z0-9]/gi,'_')}`;
+
+  return `<div class="card t${s.tier}" style="animation-delay:${delay}ms" id="card_${uid}">
+  <div class="ctop">
+    <div>
+      <div class="csym">${s.symbol}</div>
+      <div class="cname">${s.name}</div>
+    </div>
+    <div class="sbox ${cls}">
+      <div class="snum">${s.pts}</div>
+      <div class="sverd">${s.verdict}</div>
+    </div>
+  </div>
+
+  <div class="mrow">
+    <div class="met"><div class="mv neu">₹${s.close}</div><div class="mlbl">Close</div></div>
+    <div class="met"><div class="mv ${s.change>=0?'pos':'neg'}">${s.chgRaw}</div><div class="mlbl">Change</div></div>
+    <div class="met"><div class="mv warn">${fmtVol(s.volume)}</div><div class="mlbl">Volume</div></div>
+    <div class="met"><div class="mv neg">₹${s.slPrice}</div><div class="mlbl">Stop Loss</div></div>
+    <div class="met"><div class="mv pos">₹${s.tgtPrice}</div><div class="mlbl">Target</div></div>
+  </div>
+
+  <div class="ft-bar">
+    <span class="ft-label">Follow-through</span>
+    <div class="ft-track"><div class="ft-fill ${ftClass}" style="width:${s.ftScore}%"></div></div>
+    <span class="ft-pct">${ftLabel}</span>
+  </div>
+
+  <div class="checklist">${chkHtml}</div>
+
+  <div class="tplan">
+    <div class="tp entry"><div class="tpv">₹${s.close}</div><div class="tpl">Entry ~CMP</div></div>
+    <div class="tp sl">   <div class="tpv">-${s.slPct}%</div><div class="tpl">Stop Loss</div></div>
+    <div class="tp tgt">  <div class="tpv">+${s.tgtPct}%</div><div class="tpl">Target (1:2)</div></div>
+  </div>
+
+  <div class="mini-calc">
+    <div class="mc-title">🧮 Quick Position Size</div>
+    <div class="mc-row">
+      <input class="mc-input" type="number" placeholder="Enter your capital (₹)" id="${uid}_cap"
+        oninput="calcMini('${uid}',${s.close},${s.slPct})">
+    </div>
+    <div class="mc-results" id="${uid}_res">
+      <span class="mc-placeholder">Enter capital above to calculate position size</span>
+    </div>
+  </div>
+
+  <div class="ablock">
+    <div class="albl">⚡ ROCKET BASE ANALYSIS</div>
+    <div class="atxt">${s.analysis}</div>
+  </div>
+</div>`;
+}
+
+// ═══════════════════════════════════════════
+// POSITION CALCULATOR (card inline)
+// ═══════════════════════════════════════════
+function calcMini(uid, entryPrice, slPct) {
+  const capital = parseFloat(document.getElementById(uid+'_cap').value) || 0;
+  const resEl   = document.getElementById(uid+'_res');
+  if (!capital || capital < 1000) {
+    resEl.innerHTML = '<span class="mc-placeholder">Enter valid capital amount</span>';
+    return;
+  }
+  const riskAmt  = capital * 0.02; // 2% max risk (PDF rule)
+  const slAmt    = entryPrice * (slPct / 100);
+  const shares   = Math.floor(riskAmt / slAmt);
+  const invest   = shares * entryPrice;
+  const maxInvest= capital * 0.50; // 50% max per trade (PDF rule)
+  const actualInvest = Math.min(invest, maxInvest);
+  const actualShares = Math.floor(actualInvest / entryPrice);
+  const tgtPct   = slPct * 2;
+  const tgtPrice = +(entryPrice * (1 + tgtPct/100)).toFixed(2);
+  const profit   = +(actualShares * entryPrice * tgtPct/100).toFixed(0);
+  const capped   = invest > maxInvest;
+
+  resEl.innerHTML = `
+    <span class="mc-res shares">📦 ${actualShares} shares</span>
+    <span class="mc-res invest">₹${actualInvest.toLocaleString('en-IN',{maximumFractionDigits:0})}</span>
+    <span class="mc-res risk">Risk: ₹${(actualShares*slAmt).toFixed(0)}</span>
+    <span class="mc-res reward">Target profit: ₹${profit.toLocaleString('en-IN')}</span>
+    ${capped ? '<span class="mc-res" style="background:rgba(255,196,0,.08);color:var(--yellow);border:1px solid rgba(255,196,0,.15)">⚠ Capped at 50% capital</span>' : ''}
+  `;
+}
+
+// ═══════════════════════════════════════════
+// GLOBAL POSITION CALCULATOR TAB
+// ═══════════════════════════════════════════
+function calcPosition() {
+  const capital  = parseFloat(document.getElementById('cc_capital').value) || 0;
+  const entry    = parseFloat(document.getElementById('cc_entry').value)   || 0;
+  const slPct    = parseFloat(document.getElementById('cc_sl').value)      || 8;
+  const riskPct  = Math.min(parseFloat(document.getElementById('cc_risk').value) || 2, 2);
+  const warnEl   = document.getElementById('cc_warning');
+
+  if (!capital || !entry) {
+    ['cc_shares','cc_invest','cc_riskamt','cc_target','cc_profit','cc_slprice'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    warnEl.style.display='none';
+    return;
+  }
+
+  const riskAmt  = capital * (riskPct / 100);
+  const slAmt    = entry * (slPct / 100);
+  const shares   = Math.floor(riskAmt / slAmt);
+  const invest   = shares * entry;
+  const maxInvest= capital * 0.50;
+  const tgtPct   = slPct * 2;
+  const tgtPrice = +(entry * (1 + tgtPct/100)).toFixed(2);
+  const slPrice  = +(entry * (1 - slPct/100)).toFixed(2);
+  const profit   = +(shares * entry * tgtPct/100).toFixed(0);
+
+  document.getElementById('cc_shares').textContent  = shares.toLocaleString('en-IN');
+  document.getElementById('cc_invest').textContent  = '₹'+Math.min(invest,maxInvest).toLocaleString('en-IN',{maximumFractionDigits:0});
+  document.getElementById('cc_riskamt').textContent = '₹'+riskAmt.toLocaleString('en-IN',{maximumFractionDigits:0});
+  document.getElementById('cc_target').textContent  = '₹'+tgtPrice;
+  document.getElementById('cc_profit').textContent  = '₹'+profit.toLocaleString('en-IN');
+  document.getElementById('cc_slprice').textContent = '₹'+slPrice;
+
+  const warnings = [];
+  if (riskPct > 2)    warnings.push('⚠ Risk % exceeds PDF max of 2% — reduce it');
+  if (slPct > 10)     warnings.push('⚠ Stop loss exceeds PDF max of 10%');
+  if (invest > maxInvest) warnings.push('⚠ Investment exceeds 50% of capital — PDF rule: cap at 50%');
+  warnEl.innerHTML = warnings.join('<br>');
+  warnEl.style.display = warnings.length ? 'block' : 'none';
+}
+
+// ═══════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+function showErr(msg) { const e=document.getElementById('eb'); e.textContent='⚠ '+msg; e.classList.add('on'); }
+function clearErr()   { document.getElementById('eb').classList.remove('on'); }
+function doReset() {
+  allStocks=[]; analyzed=[]; tierFilter='all';
+  document.getElementById('fi').value='';
+  ['fb','gb','res','ld'].forEach(id => document.getElementById(id).classList.remove('on'));
+  document.getElementById('gb').disabled=false;
+  document.querySelectorAll('.fbtn').forEach(b => { b.classList.remove('active'); if(b.dataset.tier==='all') b.classList.add('active'); });
+  clearErr();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
